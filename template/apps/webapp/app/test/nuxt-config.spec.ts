@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import corePackageJson from '../../../../libs/core/package.json';
 
 /**
  * The module list `nuxt.config.ts` declares.
@@ -29,6 +30,12 @@ interface ConfigShape {
   modules?: string[];
   components?: { path: string }[];
   routeRules?: Record<string, { ssr?: boolean; headers?: Record<string, string> }>;
+  vite?: { optimizeDeps?: { include?: string[]; force?: boolean } };
+}
+
+/** The part of `libs/core/package.json` this spec reads. */
+interface CorePackageShape {
+  exports: Record<string, unknown>;
 }
 
 /**
@@ -96,5 +103,32 @@ describe('nuxt.config.ts', () => {
   // cover. Only the header is there for the first of them.
   it('serves the challenge page with a no-referrer policy as a header', () => {
     expect(config.routeRules?.['/mfa/challenge']?.headers?.['referrer-policy']).toBe('no-referrer');
+  });
+
+  // `__FORGE_SCOPE__/core` is CommonJS, and it is a linked workspace package, which Vite's
+  // dev server does not pre-bundle on its own: it serves `dist/*.js` to the browser
+  // as-is, the browser finds no named exports in a CommonJS file, and the page never
+  // hydrates. Nothing but a running dev server shows it: `nuxt build` converts
+  // CommonJS itself, and this runner reads core through Node. Every subpath the
+  // application can import has to be on the pre-bundle list, so the list is checked
+  // against core's own `exports` map rather than a copy of it.
+  it('pre-bundles every application subpath core exports, so the dev server can serve it', () => {
+    const corePackage: CorePackageShape = corePackageJson;
+    const applicationSubpaths = Object.keys(corePackage.exports)
+      .filter((subpath) => !subpath.endsWith('/testing'))
+      .map((subpath) => subpath.replace(/^\./, '__FORGE_SCOPE__/core'));
+
+    expect(applicationSubpaths.length).toBeGreaterThan(0);
+    expect(config.vite?.optimizeDeps?.include).toEqual(expect.arrayContaining(applicationSubpaths));
+  });
+
+  // The pre-bundle is cached under `node_modules/.cache/vite`, keyed on the lockfile and
+  // this config, not on what is in `libs/core/dist`. Rebuilding core (the dev CMD does it
+  // on every start) leaves the cached copy as it was: a symbol core adds or moves is
+  // `undefined` in the browser while every test and typecheck passes, and only a running
+  // dev server fails. Re-bundling on every dev start costs seconds and makes the dev server
+  // serve the core that was just built.
+  it('re-bundles on every dev start, so a rebuilt core is what the browser gets', () => {
+    expect(config.vite?.optimizeDeps?.force).toBe(true);
   });
 });
