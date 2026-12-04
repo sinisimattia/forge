@@ -54,6 +54,14 @@ jobs:
       POSTGRES_USER: ci
       POSTGRES_PASSWORD: ci-only-placeholder  # sanitize:allow — a placeholder for the disposable database this job starts and tears down, never a deployment credential
       POSTGRES_DB: ci
+      # compose.prod.yaml requires these too (`${VAR:?…}`): compose interpolates the whole file
+      # first, so without them every compose step fails before an image is built.
+      # Adding a required variable there means adding a placeholder here.
+      JWT_SECRET: ci-only-placeholder-not-a-real-secret-0123456789  # sanitize:allow — signs tokens only inside this disposable stack
+      APP_DB_ROLE: ci_app
+      APP_DB_PASSWORD: ci-only-app-placeholder  # sanitize:allow — the restricted role's password in the same disposable database
+      PUBLIC_WEBAPP_URL: http://localhost:3001
+      PUBLIC_API_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
       - name: Build production images
