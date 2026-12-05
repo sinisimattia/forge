@@ -8,6 +8,7 @@ const meta = {
   argTypes: {
     open: { control: 'boolean' },
     closeOnBackdrop: { control: 'boolean' },
+    role: { control: 'radio', options: ['dialog', 'alertdialog'] },
   },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof AppOverlay>;

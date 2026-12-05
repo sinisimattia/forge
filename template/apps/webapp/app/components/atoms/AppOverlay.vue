@@ -2,10 +2,22 @@
 interface Props {
   open: boolean;
   closeOnBackdrop?: boolean;
+  /**
+   * What assistive technology announces the overlay as: `dialog`, or `alertdialog` for one
+   * that interrupts to ask for a decision (a confirmation).
+   */
+  role?: 'dialog' | 'alertdialog';
+  /** The id of the element that names the dialog, usually its heading. */
+  labelledBy?: string;
+  /** The id of the element that describes the dialog, usually its message. */
+  describedBy?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   closeOnBackdrop: true,
+  role: 'dialog',
+  labelledBy: undefined,
+  describedBy: undefined,
 });
 
 const emit = defineEmits<{
@@ -46,6 +58,10 @@ watch(
       v-if="open"
       ref="container"
       class="fixed inset-0 z-50 flex items-center justify-center"
+      :role="role"
+      aria-modal="true"
+      :aria-labelledby="labelledBy"
+      :aria-describedby="describedBy"
       tabindex="-1"
       @keydown.escape="emit('close')"
     >

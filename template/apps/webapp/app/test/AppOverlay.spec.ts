@@ -79,4 +79,31 @@ describe('AppOverlay', () => {
     await wrapper.find('.bg-backdrop\\/50').trigger('click');
     expect(wrapper.emitted('close')).toBeUndefined();
   });
+
+  it('is a modal dialog to assistive technology', () => {
+    // Without the role, a screen reader announces the content as part of the page behind it.
+    const wrapper = mount(AppOverlay, { props: { open: true }, ...teleportStubbed });
+    const container = wrapper.find(CONTAINER);
+    expect(container.attributes('role')).toBe('dialog');
+    expect(container.attributes('aria-modal')).toBe('true');
+  });
+
+  it('takes the alertdialog role, and names and describes itself by the ids it is given', () => {
+    const wrapper = mount(AppOverlay, {
+      props: { open: true, role: 'alertdialog', labelledBy: 'title-id', describedBy: 'body-id' },
+      ...teleportStubbed,
+    });
+    const container = wrapper.find(CONTAINER);
+    expect(container.attributes('role')).toBe('alertdialog');
+    expect(container.attributes('aria-labelledby')).toBe('title-id');
+    expect(container.attributes('aria-describedby')).toBe('body-id');
+  });
+
+  it('leaves the name and description unset when no ids are given', () => {
+    // Without this, an empty `aria-labelledby=""` would name the dialog with nothing.
+    const wrapper = mount(AppOverlay, { props: { open: true }, ...teleportStubbed });
+    const container = wrapper.find(CONTAINER);
+    expect(container.attributes('aria-labelledby')).toBeUndefined();
+    expect(container.attributes('aria-describedby')).toBeUndefined();
+  });
 });
