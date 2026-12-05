@@ -32,6 +32,17 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
   ],
 
+  hooks: {
+    // Nuxt auto-imports every top-level file in `app/types`, and `app/types/index.ts`
+    // re-exports its siblings, so each name was found twice and every build printed a
+    // "Duplicated imports" warning per name. Nothing relies on those auto-imports: code
+    // imports its types from `~/types` by name. So the folder is not scanned at all.
+    'imports:dirs': (dirs: string[]) => {
+      const kept = dirs.filter((dir) => !dir.replace(/\\/g, '/').endsWith('/app/types'));
+      dirs.splice(0, dirs.length, ...kept);
+    },
+  },
+
   runtimeConfig: {
     // Server-only base URL for backend calls made during SSR. In the Dockerized dev
     // env (compose.yaml) the browser reaches the backend at `localhost:3000`, but the
